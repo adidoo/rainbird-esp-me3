@@ -42,6 +42,10 @@ The component does all of this by itself, including after a power cut. Details: 
 
 ![Lovelace card rainbird-card (shown without the optional garden plan)](images/lovelace_card.png)
 
+Program editor (click a program): frequency, days, start times, seasonal adjust and run time per zone, written to the controller.
+
+![Program editor of the rainbird-card](images/lovelace_card_programs.png)
+
 Copy `carte_ha/rainbird-card.js` to `/config/www/`, add the resource `/local/rainbird-card.js` (module), then:
 
 ```yaml

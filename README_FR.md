@@ -42,6 +42,10 @@ Le composant fait tout cela seul, y compris après une coupure de courant. Déta
 
 ![Carte Lovelace rainbird-card (ici sans le plan du jardin, facultatif)](images/lovelace_card_FR.png)
 
+Éditeur de programme (clic sur un programme) : fréquence, jours, départs, ajustement et durée par zone, écrits dans le programmateur.
+
+![Éditeur de programme de la carte rainbird-card](images/lovelace_card_programs_FR.png)
+
 Copier `carte_ha/rainbird-card.js` dans `/config/www/`, ajouter la ressource `/local/rainbird-card.js` (module), puis :
 
 ```yaml
