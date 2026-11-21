@@ -5,14 +5,77 @@
  * (switch, button, number).
  *
  *   type: custom:rainbird-card
- *   prefix: jardin_rain_bird_esp_me3_     # facultatif
- *   title: Arrosage                       # facultatif
+ *   prefix: jardin_rain_bird_esp_me3_     # optional
+ *   title: Arrosage                       # optional
+ *   language: en                          # optional: fr or en (default: Home Assistant's language)
  *   zones:                                # optional: zone names
  *     1: Pelouse nord
  *   plan: /local/rainbird-plan.json       # optional: isometric garden plan (JSON)
  */
 const DUREES = [2, 5, 10, 15, 30];
-const JOURS = ["D", "L", "M", "M", "J", "V", "S"]; // 0 = Sunday, as on the controller
+// 0 = Sunday, as on the controller
+const JOURS_L = { fr: ["D", "L", "M", "M", "J", "V", "S"], en: ["S", "M", "T", "W", "T", "F", "S"] };
+
+const I18N = {
+  fr: {
+    titre: "Arrosage", locale: "fr-FR", j: "j",
+    selecteur_off: "Sélecteur sur OFF", aucun_depart_prog: "Aucun départ programmé", dans: (d) => `dans ${d}`,
+    verrou_msg: "Commandes verrouillées : appuie d'abord sur « Autoriser ».",
+    heure_vide: "Choisis une heure dans le champ avant « Ajouter ».", depart_existe: "Ce départ existe déjà.",
+    six_departs: "6 départs au plus.", config_pas_lue: "Configuration du programmateur pas encore lue.",
+    verrou_save: "Commandes verrouillées : appuie d'abord sur « Autoriser » en haut de la carte.",
+    prog_envoye: (l) => `Programme ${l} envoyé ; la carte affichera les valeurs relues dans quelques secondes.`,
+    echec_envoi: (e) => `Échec de l'envoi : ${e}`,
+    jours_choisis: "Jours choisis", jours_impairs_m: "Jours impairs", jours_pairs_m: "Jours pairs", cyclique: "Cyclique",
+    tous_les: "Tous les", prochain_dans: "Prochain dans", modifier_prog: (l) => `Modifier le programme ${l}`,
+    fermer: "Fermer", frequence: "Fréquence", departs: "Départs", supprimer: "Supprimer",
+    aucun_depart_seul: "aucun : le programme ne partira pas seul", ajouter: "Ajouter", ajustement: "Ajustement",
+    durees_zone: "Durées par zone", total: "Total", avec_ajust: "avec l'ajustement", annuler: "Annuler", enregistrer: "Enregistrer",
+    plan: "Plan du jardin", buses: "buses", zones_n: "zones", sans_buse: "sans buse sur le plan",
+    introuvables: (p) => `Entités <code>${p}…</code> introuvables.`,
+    sonde_ok: "Sonde OK", report: (n) => `Report ${n} j`, pluie_detectee: "Pluie détectée", sonde_contournee: "Sonde contournée",
+    connecte: "Connecté", hors_ligne: "Hors ligne", en_cours: "En cours", restantes: (d) => `${d} restantes`,
+    en_attente: "En attente", prochain: "Prochain", pluie: "Pluie",
+    cmd_autorisees: "Commandes autorisées", cmd_verrouillees: "Commandes verrouillées (lecture seule)",
+    verrouiller: "Verrouiller", autoriser: "Autoriser", maintenant: "Maintenant", arreter: "Arrêter",
+    zone_suivante: "Zone suivante", aucun_arrosage: "Aucun arrosage en cours", en_cours_min: "en cours",
+    en_attente_min: "en attente", passer: "Passer", ajouter_file: "Ajouter à la file", lancer: "Lancer",
+    zones: "Zones", duree: "Durée", file: "File", file_titre: "Pendant un arrosage, une zone lancée s'ajoute à la suite",
+    programmes: "Programmes", jours_impairs: "jours impairs", jours_pairs: "jours pairs",
+    tous_les_j: (i, r) => `tous les ${i} j (dans ${r} j)`, mode: (f) => `mode ${f}`, modifier: "Modifier",
+    aucun_depart: "Aucun départ", zone_s: (n) => `${n} zone${n > 1 ? "s" : ""}`, lancer_prog: (l) => `Lancer le programme ${l}`,
+    tout_arreter: "Tout arrêter", tester: "Tester toutes les zones", zone: (z) => `Zone ${z}`,
+  },
+  en: {
+    titre: "Irrigation", locale: "en-GB", j: "d",
+    selecteur_off: "Dial set to OFF", aucun_depart_prog: "No scheduled start", dans: (d) => `in ${d}`,
+    verrou_msg: "Commands are locked: press “Allow” first.",
+    heure_vide: "Pick a time in the field before “Add”.", depart_existe: "This start time already exists.",
+    six_departs: "6 start times at most.", config_pas_lue: "Controller configuration not read yet.",
+    verrou_save: "Commands are locked: press “Allow” at the top of the card first.",
+    prog_envoye: (l) => `Program ${l} sent; the card will show the values read back in a few seconds.`,
+    echec_envoi: (e) => `Sending failed: ${e}`,
+    jours_choisis: "Selected days", jours_impairs_m: "Odd days", jours_pairs_m: "Even days", cyclique: "Cyclic",
+    tous_les: "Every", prochain_dans: "Next in", modifier_prog: (l) => `Edit program ${l}`,
+    fermer: "Close", frequence: "Frequency", departs: "Start times", supprimer: "Remove",
+    aucun_depart_seul: "none: the program will not start by itself", ajouter: "Add", ajustement: "Seasonal adjust",
+    durees_zone: "Run time per zone", total: "Total", avec_ajust: "with adjustment", annuler: "Cancel", enregistrer: "Save",
+    plan: "Garden plan", buses: "nozzles", zones_n: "zones", sans_buse: "no nozzle on the plan",
+    introuvables: (p) => `Entities <code>${p}…</code> not found.`,
+    sonde_ok: "Sensor OK", report: (n) => `Delay ${n} d`, pluie_detectee: "Rain detected", sonde_contournee: "Sensor bypassed",
+    connecte: "Connected", hors_ligne: "Offline", en_cours: "Running", restantes: (d) => `${d} left`,
+    en_attente: "Queued", prochain: "Next", pluie: "Rain",
+    cmd_autorisees: "Commands allowed", cmd_verrouillees: "Commands locked (read-only)",
+    verrouiller: "Lock", autoriser: "Allow", maintenant: "Now", arreter: "Stop",
+    zone_suivante: "Next zone", aucun_arrosage: "Nothing running", en_cours_min: "running",
+    en_attente_min: "queued", passer: "Skip", ajouter_file: "Add to queue", lancer: "Start",
+    zones: "Zones", duree: "Run time", file: "Queue", file_titre: "While a zone is running, a started zone is queued after it",
+    programmes: "Programs", jours_impairs: "odd days", jours_pairs: "even days",
+    tous_les_j: (i, r) => `every ${i} d (next in ${r} d)`, mode: (f) => `mode ${f}`, modifier: "Edit",
+    aucun_depart: "No start time", zone_s: (n) => `${n} zone${n === 1 ? "" : "s"}`, lancer_prog: (l) => `Start program ${l}`,
+    tout_arreter: "Stop all", tester: "Test all zones", zone: (z) => `Zone ${z}`,
+  },
+};
 const ORDRE_JOURS = [1, 2, 3, 4, 5, 6, 0];
 
 const fmtDuree = (s) => {
@@ -55,7 +118,7 @@ function arroseLe(p, date, aujourdHui) {
 
 class RainbirdCard extends HTMLElement {
   setConfig(config) {
-    this._cfg = { prefix: "jardin_rain_bird_esp_me3_", title: "Arrosage", zones: {}, ...config };
+    this._cfg = { prefix: "jardin_rain_bird_esp_me3_", zones: {}, ...config };
     if (typeof this._cfg.plan === "string" && this._cfg.plan !== this._planUrl) {
       this._planUrl = this._cfg.plan;
       this._plan = null;
@@ -82,9 +145,15 @@ class RainbirdCard extends HTMLElement {
 
   set hass(hass) { this._hass = hass; this._rendre(); }
 
+  get _lang() {
+    const l = String(this._cfg.language || this._hass?.locale?.language || this._hass?.language || "fr").slice(0, 2);
+    return I18N[l] ? l : "en";
+  }
+  _t(k, ...a) { const v = I18N[this._lang][k]; return typeof v === "function" ? v(...a) : v; }
+
   _e(dom, nom) { return this._hass.states[`${dom}.${this._cfg.prefix}${nom}`]; }
   _v(dom, nom) { const s = this._e(dom, nom); return s ? s.state : undefined; }
-  _nomZone(z) { return this._cfg.zones[z] || `Zone ${z}`; }
+  _nomZone(z) { return this._cfg.zones[z] || this._t("zone", z); }
   _zones() {
     const out = [];
     for (let z = 1; z <= 22; z++) if (this._e("switch", `zone_${z}`)) out.push(z);
@@ -99,7 +168,7 @@ class RainbirdCard extends HTMLElement {
   }
 
   _prochain(progs) {
-    if (this._v("sensor", "etat_d_arrosage") === "0") return { texte: "Sélecteur sur OFF" };
+    if (this._v("sensor", "etat_d_arrosage") === "0") return { texte: this._t("selecteur_off") };
     const report = Number(this._v("number", "report_d_arrosage_reglage") || this._v("sensor", "report_d_arrosage") || 0);
     const maintenant = new Date();
     const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
@@ -115,10 +184,10 @@ class RainbirdCard extends HTMLElement {
         }
       }
     });
-    if (!meilleur) return { texte: "Aucun départ programmé" };
+    if (!meilleur) return { texte: this._t("aucun_depart_prog") };
     const min = Math.round((meilleur.quand - maintenant) / 60000);
-    const dans = min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${Math.round(min / 1440)} j`;
-    return { texte: `dans ${dans}`, detail: `${meilleur.prog} · ${meilleur.quand.toLocaleDateString("fr-FR", { weekday: "short" })} ${fmtHeure(meilleur.quand.getHours() * 60 + meilleur.quand.getMinutes())}` };
+    const dans = min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${Math.round(min / 1440)} ${this._t("j")}`;
+    return { texte: this._t("dans", dans), detail: `${meilleur.prog} · ${meilleur.quand.toLocaleDateString(this._t("locale"), { weekday: "short" })} ${fmtHeure(meilleur.quand.getHours() * 60 + meilleur.quand.getMinutes())}` };
   }
 
   _appel(dom, svc, nom, data = {}) {
@@ -132,7 +201,7 @@ class RainbirdCard extends HTMLElement {
     const autorise = this._v("switch", "commandes_autorisees") === "on";
     const besoin = ["lancer", "prog", "suivante", "test"];
     if (besoin.includes(a) && !autorise) {
-      this._msg = "Commandes verrouillées : appuie d'abord sur « Autoriser ».";
+      this._msg = this._t("verrou_msg");
       this._rendre(true);
       return;
     }
@@ -167,10 +236,10 @@ class RainbirdCard extends HTMLElement {
       case "ed_dep_ajout": {
         const champ = this.shadowRoot.getElementById("ed-heure");
         const m = champ && /^(\d{1,2}):(\d{2})/.exec(champ.value || "");
-        if (!m) { this._edit.err = "Choisis une heure dans le champ avant « Ajouter »."; break; }
+        if (!m) { this._edit.err = this._t("heure_vide"); break; }
         const min = Number(m[1]) * 60 + Number(m[2]);
-        if (this._edit.d.departs.includes(min)) { this._edit.err = "Ce départ existe déjà."; break; }
-        if (this._edit.d.departs.length >= 6) { this._edit.err = "6 départs au plus."; break; }
+        if (this._edit.d.departs.includes(min)) { this._edit.err = this._t("depart_existe"); break; }
+        if (this._edit.d.departs.length >= 6) { this._edit.err = this._t("six_departs"); break; }
         this._edit.d.departs.push(min);
         this._edit.d.departs.sort((a, b) => a - b);
         this._edit.err = "";
@@ -190,7 +259,7 @@ class RainbirdCard extends HTMLElement {
   _ouvrirEditeur(i) {
     if (this._edit && this._edit.p === i) { this._edit = null; return; }
     const p = lireProgramme(this._v("sensor", `programme_${"abcd"[i]}_donnees`));
-    if (!p) { this._msg = "Configuration du programmateur pas encore lue."; return; }
+    if (!p) { this._msg = this._t("config_pas_lue"); return; }
     const durees = {};
     p.zones.forEach(([z, s]) => (durees[z] = s));
     const d = { freq: p.freq, intervalle: Math.max(1, p.intervalle), restants: p.restants, jours: [...p.jours],
@@ -202,7 +271,7 @@ class RainbirdCard extends HTMLElement {
     const E = this._edit;
     if (!E) return;
     if (this._v("switch", "commandes_autorisees") !== "on") {
-      E.err = "Commandes verrouillées : appuie d'abord sur « Autoriser » en haut de la carte.";
+      E.err = this._t("verrou_save");
       return;
     }
     const d = E.d;
@@ -212,10 +281,10 @@ class RainbirdCard extends HTMLElement {
       jours: d.jours.map((j) => (j ? "1" : "0")).join(""), departs: d.departs.map(fmtHeure).join(","),
       durees, ajustement: d.pct,
     }).then(() => {
-      this._msg = `Programme ${"ABCD"[E.p]} envoyé ; la carte affichera les valeurs relues dans quelques secondes.`;
+      this._msg = this._t("prog_envoye", "ABCD"[E.p]);
       this._rendre(true);
     }).catch((err) => {
-      this._msg = `Échec de l'envoi : ${err.message || err}`;
+      this._msg = this._t("echec_envoi", err.message || err);
       this._rendre(true);
     });
     this._edit = null;
@@ -225,33 +294,34 @@ class RainbirdCard extends HTMLElement {
     const E = this._edit, d = E.d, l = "ABCD"[E.p];
     const pas = (action, arg, valeur) =>
       `<span class="pas"><button data-a="${action}" data-arg="-${arg}">−</button><b>${valeur}</b><button data-a="${action}" data-arg="${arg}">+</button></span>`;
-    const modes = [[0, "Jours choisis"], [2, "Jours impairs"], [3, "Jours pairs"], [4, "Cyclique"]];
+    const modes = [[0, this._t("jours_choisis")], [2, this._t("jours_impairs_m")], [3, this._t("jours_pairs_m")], [4, this._t("cyclique")]];
+    const JOURS = JOURS_L[this._lang];
     let quand = "";
     if (d.freq === 0)
       quand = `<div class="ed-l"><span class="ed-lbl"></span><div class="jours">${ORDRE_JOURS.map((j) =>
         `<button class="jb ${d.jours[j] ? "oui" : ""}" data-a="ed_jour" data-arg="${j}">${JOURS[j]}</button>`).join("")}</div></div>`;
     if (d.freq === 4)
-      quand = `<div class="ed-l"><span class="ed-lbl">Tous les</span>${pas("ed_iv", 1, `${d.intervalle} j`)}</div>
-        <div class="ed-l"><span class="ed-lbl">Prochain dans</span>${pas("ed_rest", 1, `${d.restants} j`)}</div>`;
+      quand = `<div class="ed-l"><span class="ed-lbl">${this._t("tous_les")}</span>${pas("ed_iv", 1, `${d.intervalle} ${this._t("j")}`)}</div>
+        <div class="ed-l"><span class="ed-lbl">${this._t("prochain_dans")}</span>${pas("ed_rest", 1, `${d.restants} ${this._t("j")}`)}</div>`;
     const total = zones.reduce((s, z) => s + (d.durees[z] || 0), 0);
     const modifie = JSON.stringify(d) !== E.origine;
     return `<div class="editeur">
-      <div class="ed-tete"><b>Modifier le programme ${l}</b><button class="x" data-a="ed_fermer" title="Fermer">✕</button></div>
-      <div class="ed-l"><span class="ed-lbl">Fréquence</span><div class="seg">${modes.map(([m, t]) =>
+      <div class="ed-tete"><b>${this._t("modifier_prog", l)}</b><button class="x" data-a="ed_fermer" title="${this._t("fermer")}">✕</button></div>
+      <div class="ed-l"><span class="ed-lbl">${this._t("frequence")}</span><div class="seg">${modes.map(([m, t]) =>
         `<button class="chip ${d.freq === m ? "actif" : ""}" data-a="ed_freq" data-arg="${m}">${t}</button>`).join("")}</div></div>
       ${quand}
-      <div class="ed-l"><span class="ed-lbl">Départs</span><div class="deps">
-        ${d.departs.length ? d.departs.map((m, k) => `<span class="dep">${fmtHeure(m)}<button data-a="ed_dep_suppr" data-arg="${k}" title="Supprimer">✕</button></span>`).join("") : `<span class="gris">aucun : le programme ne partira pas seul</span>`}
-        ${d.departs.length < 6 ? `<span class="ajout"><input id="ed-heure" type="time" step="60"><button class="chip" data-a="ed_dep_ajout">Ajouter</button></span>` : ""}
+      <div class="ed-l"><span class="ed-lbl">${this._t("departs")}</span><div class="deps">
+        ${d.departs.length ? d.departs.map((m, k) => `<span class="dep">${fmtHeure(m)}<button data-a="ed_dep_suppr" data-arg="${k}" title="${this._t("supprimer")}">✕</button></span>`).join("") : `<span class="gris">${this._t("aucun_depart_seul")}</span>`}
+        ${d.departs.length < 6 ? `<span class="ajout"><input id="ed-heure" type="time" step="60"><button class="chip" data-a="ed_dep_ajout">${this._t("ajouter")}</button></span>` : ""}
       </div></div>
-      <div class="ed-l"><span class="ed-lbl">Ajustement</span>${pas("ed_pct", 5, `${d.pct} %`)}</div>
-      <div class="ed-lbl">Durées par zone</div>
+      <div class="ed-l"><span class="ed-lbl">${this._t("ajustement")}</span>${pas("ed_pct", 5, `${d.pct} %`)}</div>
+      <div class="ed-lbl">${this._t("durees_zone")}</div>
       <div class="ed-zones">${zones.map((z) => `<div class="ed-z ${d.durees[z] ? "" : "zero"}"><span>${esc(this._nomZone(z))}</span>
         ${pas("ed_dur", `${z}:60`, d.durees[z] ? fmtDuree(d.durees[z]) : "—").replace(/data-arg="-(\d+):60"/, 'data-arg="$1:-60"')}</div>`).join("")}</div>
-      <div class="ed-total">Total ${fmtDuree(total)}${d.pct !== 100 ? ` · avec l'ajustement ${fmtDuree(total * d.pct / 100)}` : ""}</div>
+      <div class="ed-total">${this._t("total")} ${fmtDuree(total)}${d.pct !== 100 ? ` · ${this._t("avec_ajust")} ${fmtDuree(total * d.pct / 100)}` : ""}</div>
       ${E.err ? `<div class="msg">${esc(E.err)}</div>` : ""}
-      <div class="ed-pied"><button class="btn" data-a="ed_fermer">Annuler</button>
-        <button class="btn vert" data-a="ed_save" ${modifie ? "" : "disabled"}>Enregistrer</button></div>
+      <div class="ed-pied"><button class="btn" data-a="ed_fermer">${this._t("annuler")}</button>
+        <button class="btn vert" data-a="ed_save" ${modifie ? "" : "disabled"}>${this._t("enregistrer")}</button></div>
     </div>`;
   }
 
@@ -375,7 +445,7 @@ class RainbirdCard extends HTMLElement {
     const nb = Object.keys(parZone).length, sans = zones.filter((z) => !parZone[z]);
     const xs = O.map((p) => p[0]), ys = O.map((p) => p[1] * K);
     const vb = [Math.min(...xs) - 10, Math.min(...ys) - 70, Math.max(...xs) - Math.min(...xs) + 20, Math.max(...ys) - Math.min(...ys) + 90].map((v) => v.toFixed(0)).join(" ");
-    return `<div class="section">Plan du jardin <span class="gris">${PLAN.buses.length} buses · ${nb} zones${sans.length ? ` · sans buse sur le plan : ${sans.join(", ")}` : ""}</span></div>
+    return `<div class="section">${this._t("plan")} <span class="gris">${PLAN.buses.length} ${this._t("buses")} · ${nb} ${this._t("zones_n")}${sans.length ? ` · ${this._t("sans_buse")} : ${sans.join(", ")}` : ""}</span></div>
       <div class="plan"><svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="gazon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8cc46a"/><stop offset="1" stop-color="#6aa84f"/></linearGradient>
@@ -388,7 +458,7 @@ class RainbirdCard extends HTMLElement {
   _html() {
     const C = this._cfg;
     if (!this._e("binary_sensor", "liaison_programmateur"))
-      return `<ha-card><div class="vide">Entités <code>${esc(C.prefix)}…</code> introuvables.</div></ha-card>`;
+      return `<ha-card><div class="vide">${this._t("introuvables", esc(C.prefix))}</div></ha-card>`;
     const zones = this._zones();
     const liaison = this._v("binary_sensor", "liaison_programmateur") === "on";
     const autorise = this._v("switch", "commandes_autorisees") === "on";
@@ -421,54 +491,55 @@ class RainbirdCard extends HTMLElement {
       <div class="stat ${cls}"><div class="ico"><ha-icon icon="${icone}"></ha-icon></div>
         <div><div class="lbl">${label}</div><div class="val">${valeur}</div>${detail ? `<div class="det">${detail}</div>` : ""}</div></div>`;
 
-    let pluieTxt = "Sonde OK", pluieCls = "bleu";
-    if (report > 0) { pluieTxt = `Report ${report} j`; pluieCls = "ambre"; }
-    else if (pluie && sondeActive) { pluieTxt = "Pluie détectée"; pluieCls = "ambre"; }
-    else if (!sondeActive) { pluieTxt = "Sonde contournée"; pluieCls = "gris"; }
+    let pluieTxt = this._t("sonde_ok"), pluieCls = "bleu";
+    if (report > 0) { pluieTxt = this._t("report", report); pluieCls = "ambre"; }
+    else if (pluie && sondeActive) { pluieTxt = this._t("pluie_detectee"); pluieCls = "ambre"; }
+    else if (!sondeActive) { pluieTxt = this._t("sonde_contournee"); pluieCls = "gris"; }
+    const JOURS = JOURS_L[this._lang];
 
     const entete = `
       <div class="entete">
-        <div class="titre">${esc(C.title)}</div>
+        <div class="titre">${esc(C.title || this._t("titre"))}</div>
         <div class="puces">
-          <span class="puce ${liaison ? "ok" : "ko"}" data-a="infos" data-arg="binary_sensor.${C.prefix}liaison_programmateur">${liaison ? "Connecté" : "Hors ligne"}</span>
+          <span class="puce ${liaison ? "ok" : "ko"}" data-a="infos" data-arg="binary_sensor.${C.prefix}liaison_programmateur">${liaison ? this._t("connecte") : this._t("hors_ligne")}</span>
           <span class="puce ${auto === "0" ? "ko" : "ok"}">${auto === "0" ? "OFF" : "AUTO"}</span>
         </div>
       </div>
       <div class="stats">
-        ${tuile("vert", "mdi:water", "En cours", enCours ? esc(this._nomZone(enCours.z)) : "—", enCours && !isNaN(enCours.reste) ? `${fmtDuree(enCours.reste)} restantes` : "")}
-        ${tuile("ambre", "mdi:format-list-bulleted", "En attente", attente.length || "0", attente.length ? fmtDuree(attente.reduce((s, e) => s + e[1], 0)) : "")}
-        ${tuile("violet", "mdi:clock-outline", "Prochain", prochain.texte, prochain.detail || "")}
-        ${tuile(pluieCls, "mdi:weather-pouring", "Pluie", pluieTxt)}
+        ${tuile("vert", "mdi:water", this._t("en_cours"), enCours ? esc(this._nomZone(enCours.z)) : "—", enCours && !isNaN(enCours.reste) ? this._t("restantes", fmtDuree(enCours.reste)) : "")}
+        ${tuile("ambre", "mdi:format-list-bulleted", this._t("en_attente"), attente.length || "0", attente.length ? fmtDuree(attente.reduce((s, e) => s + e[1], 0)) : "")}
+        ${tuile("violet", "mdi:clock-outline", this._t("prochain"), prochain.texte, prochain.detail || "")}
+        ${tuile(pluieCls, "mdi:weather-pouring", this._t("pluie"), pluieTxt)}
       </div>
       <div class="verrou ${autorise ? "ouvert" : ""}">
         <ha-icon icon="${autorise ? "mdi:shield-lock-open-outline" : "mdi:shield-lock-outline"}"></ha-icon>
-        <span>${autorise ? "Commandes autorisées" : "Commandes verrouillées (lecture seule)"}</span>
-        <button class="btn ${autorise ? "discret" : "vert"}" data-a="${autorise ? "verrouiller" : "autoriser"}">${autorise ? "Verrouiller" : "Autoriser"}</button>
+        <span>${autorise ? this._t("cmd_autorisees") : this._t("cmd_verrouillees")}</span>
+        <button class="btn ${autorise ? "discret" : "vert"}" data-a="${autorise ? "verrouiller" : "autoriser"}">${autorise ? this._t("verrouiller") : this._t("autoriser")}</button>
       </div>
       ${this._msg ? `<div class="msg">${esc(this._msg)}</div>` : ""}`;
 
-    let maintenant = `<div class="section">Maintenant</div>`;
+    let maintenant = `<div class="section">${this._t("maintenant")}</div>`;
     if (enCours) {
       maintenant += `
         <div class="ligne">
           <div class="ligne-txt"><div class="nom">${esc(this._nomZone(enCours.z))}</div>
             <div class="barre"><div style="width:${enCours.pct.toFixed(1)}%"></div></div></div>
           <div class="reste">${isNaN(enCours.reste) ? "…" : fmtDuree(enCours.reste)}</div>
-          <button class="rond rouge" title="Arrêter" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
+          <button class="rond rouge" title="${this._t("arreter")}" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
         </div>`;
       if (attente.length)
-        maintenant += `<div class="sous">En attente</div>` + attente.map((e) => `
+        maintenant += `<div class="sous">${this._t("en_attente")}</div>` + attente.map((e) => `
           <div class="attente"><span>${esc(this._nomZone(e[0]))}</span><span class="gris">${fmtDuree(e[1])}</span></div>`).join("");
-      maintenant += `<div class="actions"><button class="btn" data-a="suivante"><ha-icon icon="mdi:skip-next"></ha-icon>Zone suivante</button></div>`;
+      maintenant += `<div class="actions"><button class="btn" data-a="suivante"><ha-icon icon="mdi:skip-next"></ha-icon>${this._t("zone_suivante")}</button></div>`;
     } else {
-      maintenant += `<div class="calme"><ha-icon icon="mdi:sprinkler-variant"></ha-icon>Aucun arrosage en cours</div>`;
+      maintenant += `<div class="calme"><ha-icon icon="mdi:sprinkler-variant"></ha-icon>${this._t("aucun_arrosage")}</div>`;
     }
 
     const sel = this._sel;
     const grille = zones.map((z) => {
       const on = actives.includes(z);
       const enFile = attente.find((e) => e[0] === z);
-      const etat = on ? (enCours && enCours.z === z && !isNaN(enCours.reste) ? fmtDuree(enCours.reste) : "en cours") : enFile ? "en attente" : "";
+      const etat = on ? (enCours && enCours.z === z && !isNaN(enCours.reste) ? fmtDuree(enCours.reste) : this._t("en_cours_min")) : enFile ? this._t("en_attente_min") : "";
       return `<div class="zone ${on ? "on" : ""} ${enFile ? "file" : ""} ${sel === z ? "sel" : ""}" data-a="zone" data-arg="${z}">
         <div class="zico"><ha-icon icon="${on ? "mdi:sprinkler-variant" : "mdi:sprinkler"}"></ha-icon></div>
         <div class="znom">${esc(this._nomZone(z))}</div>${etat ? `<div class="zetat">● ${etat}</div>` : ""}</div>`;
@@ -477,42 +548,42 @@ class RainbirdCard extends HTMLElement {
     if (sel) {
       const on = actives.includes(sel);
       const empile = fileMode && actives.length && !on;
-      barreSel = `<div class="selbar"><span><b>${esc(this._nomZone(sel))}</b>${on ? " — en cours" : ` — ${duree} min`}</span>
-        ${on ? `<button class="btn rouge" data-a="arreter_zone" data-arg="${sel}"><ha-icon icon="mdi:stop"></ha-icon>${fileMode ? "Passer" : "Arrêter"}</button>`
-             : `<button class="btn vert" data-a="lancer" data-arg="${sel}"><ha-icon icon="mdi:play"></ha-icon>${empile ? "Ajouter à la file" : "Lancer"}</button>`}</div>`;
+      barreSel = `<div class="selbar"><span><b>${esc(this._nomZone(sel))}</b>${on ? ` — ${this._t("en_cours_min")}` : ` — ${duree} min`}</span>
+        ${on ? `<button class="btn rouge" data-a="arreter_zone" data-arg="${sel}"><ha-icon icon="mdi:stop"></ha-icon>${fileMode ? this._t("passer") : this._t("arreter")}</button>`
+             : `<button class="btn vert" data-a="lancer" data-arg="${sel}"><ha-icon icon="mdi:play"></ha-icon>${empile ? this._t("ajouter_file") : this._t("lancer")}</button>`}</div>`;
     }
     const zonesHtml = `
-      <div class="section">Zones <span class="gris">${zones.length} · ${actives.length} en cours</span></div>
-      <div class="durees"><span class="gris">Durée</span>${DUREES.map((d) => `<button class="chip ${d === duree ? "actif" : ""}" data-a="duree" data-arg="${d}">${d} min</button>`).join("")}
-        <button class="chip ${fileMode ? "actif" : ""}" data-a="file" title="Pendant un arrosage, une zone lancée s'ajoute à la suite">File</button></div>
+      <div class="section">${this._t("zones")} <span class="gris">${zones.length} · ${actives.length} ${this._t("en_cours_min")}</span></div>
+      <div class="durees"><span class="gris">${this._t("duree")}</span>${DUREES.map((d) => `<button class="chip ${d === duree ? "actif" : ""}" data-a="duree" data-arg="${d}">${d} min</button>`).join("")}
+        <button class="chip ${fileMode ? "actif" : ""}" data-a="file" title="${this._t("file_titre")}">${this._t("file")}</button></div>
       <div class="grille">${grille}</div>${this._plan ? "" : barreSel}`;
 
-    const progsHtml = `<div class="section">Programmes</div>` + progs.map((p, i) => {
+    const progsHtml = `<div class="section">${this._t("programmes")}</div>` + progs.map((p, i) => {
       const l = "ABCD"[i];
       if (!p) return `<div class="prog inactif"><div class="lettre">${l}</div><div class="ptxt gris">…</div></div>`;
       const totalS = p.zones.reduce((s, e) => s + e[1], 0) * p.pct / 100;
       let quand;
       if (p.freq === 0) quand = ORDRE_JOURS.map((d) => `<span class="j ${p.jours[d] ? "oui" : ""}">${JOURS[d]}</span>`).join("");
-      else if (p.freq === 2) quand = `<span class="gris">jours impairs</span>`;
-      else if (p.freq === 3) quand = `<span class="gris">jours pairs</span>`;
-      else if (p.freq === 4) quand = `<span class="gris">tous les ${p.intervalle} j (dans ${p.restants} j)</span>`;
-      else quand = `<span class="gris">mode ${p.freq}</span>`;
+      else if (p.freq === 2) quand = `<span class="gris">${this._t("jours_impairs")}</span>`;
+      else if (p.freq === 3) quand = `<span class="gris">${this._t("jours_pairs")}</span>`;
+      else if (p.freq === 4) quand = `<span class="gris">${this._t("tous_les_j", p.intervalle, p.restants)}</span>`;
+      else quand = `<span class="gris">${this._t("mode", p.freq)}</span>`;
       const actif = p.departs.length > 0;
       const ouvert = this._edit && this._edit.p === i;
       return `<div class="prog ${actif || ouvert ? "" : "inactif"} ${ouvert ? "ouvert" : ""}">
-        <div class="lettre" data-a="editer" data-arg="${i}" title="Modifier">${l}</div>
-        <div class="ptxt" data-a="editer" data-arg="${i}" title="Modifier">
-          <div class="pl1">${actif ? p.departs.map(fmtHeure).join(" · ") : "Aucun départ"}<span class="gris"> · ${p.zones.length} zone${p.zones.length > 1 ? "s" : ""} · ${fmtDuree(totalS)}${p.pct !== 100 ? ` (${p.pct} %)` : ""}</span></div>
+        <div class="lettre" data-a="editer" data-arg="${i}" title="${this._t("modifier")}">${l}</div>
+        <div class="ptxt" data-a="editer" data-arg="${i}" title="${this._t("modifier")}">
+          <div class="pl1">${actif ? p.departs.map(fmtHeure).join(" · ") : this._t("aucun_depart")}<span class="gris"> · ${this._t("zone_s", p.zones.length)} · ${fmtDuree(totalS)}${p.pct !== 100 ? ` (${p.pct} %)` : ""}</span></div>
           <div class="pl2">${quand}</div>
         </div>
         <ha-icon class="crayon" icon="mdi:pencil-outline" data-a="editer" data-arg="${i}"></ha-icon>
-        <button class="rond vert" title="Lancer le programme ${l}" data-a="prog" data-arg="${l.toLowerCase()}" ${p.zones.length ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon></button>
+        <button class="rond vert" title="${this._t("lancer_prog", l)}" data-a="prog" data-arg="${l.toLowerCase()}" ${p.zones.length ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon></button>
       </div>${ouvert ? this._htmlEditeur(zones) : ""}`;
     }).join("");
 
     const pied = `<div class="pied">
-        <button class="btn rouge plein" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon>Tout arrêter</button>
-        <button class="btn" data-a="test"><ha-icon icon="mdi:test-tube"></ha-icon>Tester toutes les zones</button></div>`;
+        <button class="btn rouge plein" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon>${this._t("tout_arreter")}</button>
+        <button class="btn" data-a="test"><ha-icon icon="mdi:test-tube"></ha-icon>${this._t("tester")}</button></div>`;
 
     return { haut: entete + maintenant, plan: this._htmlPlan(zones, actives, attente, sel) + (this._plan ? barreSel : ""), bas: zonesHtml + progsHtml + pied };
   }
@@ -632,4 +703,4 @@ const STYLE = `
 
 customElements.define("rainbird-card", RainbirdCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "rainbird-card", name: "Rain Bird ESP-ME3", description: "Arrosage : zones, file, programmes" });
+window.customCards.push({ type: "rainbird-card", name: "Rain Bird ESP-ME3", description: "Irrigation: zones, queue, programs / Arrosage : zones, file, programmes" });

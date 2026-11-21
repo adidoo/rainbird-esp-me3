@@ -40,11 +40,14 @@ The component does all of this by itself, including after a power cut. Details: 
 
 ## Lovelace card
 
+![Lovelace card rainbird-card (shown without the optional garden plan)](images/lovelace_card.png)
+
 Copy `carte_ha/rainbird-card.js` to `/config/www/`, add the resource `/local/rainbird-card.js` (module), then:
 
 ```yaml
 type: custom:rainbird-card
 prefix: jardin_rain_bird_esp_me3_   # entity prefix of your ESPHome device
+language: en                        # en or fr (optional; default: Home Assistant's language)
 zones:                              # optional zone names
   1: Front lawn
 plan: /local/rainbird-plan.json     # optional garden plan (JSON: parcel, lawn, paths, buildings, trees, nozzles)
