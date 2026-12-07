@@ -53,6 +53,7 @@ Copy `carte_ha/rainbird-card.js` to `/config/www/`, add the resource `/local/rai
 type: custom:rainbird-card
 prefix: jardin_rain_bird_esp_me3_   # entity prefix of your ESPHome device
 language: en                        # en or fr (optional; default: Home Assistant's language)
+# zigbee2mqtt_topic: zigbee2mqtt/jardin_rain_bird_esp_me3   # Zigbee module: program writes through Zigbee2MQTT
 zones:                              # optional zone names
   1: Front lawn
 plan: /local/rainbird-plan.json     # optional garden plan (JSON: parcel, lawn, paths, buildings, trees, nozzles)

@@ -276,11 +276,18 @@ class RainbirdCard extends HTMLElement {
     }
     const d = E.d;
     const durees = Object.entries(d.durees).filter(([, s]) => s > 0).map(([z, s]) => `${z}:${s}`).join(",");
-    this._hass.callService("esphome", this._cfg.service_programme || "rainbird_me3_programme_ecrire", {
+    const champs = {
       programme: E.p, frequence: d.freq, intervalle: d.intervalle, restants: d.restants,
       jours: d.jours.map((j) => (j ? "1" : "0")).join(""), departs: d.departs.map(fmtHeure).join(","),
       durees, ajustement: d.pct,
-    }).then(() => {
+    };
+    // Zigbee module: same fields, published to Zigbee2MQTT (option zigbee2mqtt_topic, e.g. zigbee2mqtt/<device>)
+    const envoi = this._cfg.zigbee2mqtt_topic
+      ? this._hass.callService("mqtt", "publish", {
+        topic: `${this._cfg.zigbee2mqtt_topic}/set`, payload: JSON.stringify({ programme_ecrire: champs }),
+      })
+      : this._hass.callService("esphome", this._cfg.service_programme || "rainbird_me3_programme_ecrire", champs);
+    envoi.then(() => {
       this._msg = this._t("prog_envoye", "ABCD"[E.p]);
       this._rendre(true);
     }).catch((err) => {
