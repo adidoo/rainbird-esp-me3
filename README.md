@@ -9,6 +9,9 @@ Background and discussion: Home Assistant community thread
 [Reverse engineering ACCESSORY port – Rain Bird ESP-RZX](https://community.home-assistant.io/t/reverse-engineering-accessory-port-rain-bird-esp-rzx/998452).
 For the ESP-TM2, see [sjwright/rainbird-esphome](https://github.com/sjwright/rainbird-esphome).
 
+**Zigbee variant** (ESP32-H2 on the same carrier board, Zigbee2MQTT, no WiFi, same Home Assistant entities):
+[adidoo/rainbird-esp-me3-zigbee](https://github.com/adidoo/rainbird-esp-me3-zigbee).
+
 **Status: personal project, working on my controller.** Reading, running a station and writing program settings have
 been tested; other commands are implemented but not all tested yet.
 
