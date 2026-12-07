@@ -33,6 +33,7 @@ Le composant fait tout cela seul, y compris après une coupure de courant. Déta
 | `esphome/components/rainbird_me3/` | Composant ESPHome : liaison (réveil Manchester, poignée de main, UART), commandes, file d'arrosage avec temps restant, lecture et écriture des programmes |
 | `esphome/rainbird-me3.yaml` | Configuration de la carte (nécessite un `secrets.yaml` non fourni) |
 | `esphome/gen_entites.py` → `rainbird-me3-entites.yaml` | Génère les entités : zones, boutons, éditeur de programme |
+| `carte_pcb/` | Carte porteuse v2.1 qui s'enfiche dans le programmateur à la place du LNK2 : sources KiCad (générées par script), kit de fabrication JLCPCB (Gerber, nomenclature, placement) — fabriquée et validée |
 | `carte_ha/rainbird-card.js` | Carte Lovelace `custom:rainbird-card` : état, zone en cours et temps restant, file, zones, programmes avec éditeur, plan isométrique du jardin en option |
 | `gen_vue_arrosage.py` | Vue « Arrosage » du tableau de bord à partir des entités |
 | `outils/` | Décodeurs et outils d'écoute de la ligne (Raspberry Pi), test de la transformée du handshake |

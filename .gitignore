@@ -13,6 +13,7 @@
 !/gen_vue_arrosage.py
 
 !/carte_ha/
+!/carte_pcb/
 
 !/esphome/
 /esphome/*
