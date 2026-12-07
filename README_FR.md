@@ -42,6 +42,14 @@ Le composant fait tout cela seul, y compris après une coupure de courant. Déta
 | `outils/` | Décodeurs et outils d'écoute de la ligne (Raspberry Pi), test de la transformée du handshake |
 | `esphome/rb_*.py` | Essais par l'API ESPHome depuis un PC (`rainbird_host` et `rainbird_api_key` dans `secrets.yaml`) |
 
+## Carte électronique
+
+[![Vue 3D de la carte porteuse v2.1](carte_pcb/images/3d.png)](carte_pcb/README_FR.md)
+
+Une carte porteuse de 66 × 27 mm s'enfiche directement dans le programmateur à la place du LNK2 et reçoit un
+ESP32-C6-Zero (WiFi, ce dépôt) ou un ESP32-H2-Zero ([variante Zigbee](https://github.com/adidoo/rainbird-esp-me3-zigbee)).
+Sources KiCad (générées par un script) et kit de fabrication JLCPCB : [carte_pcb/README_FR.md](carte_pcb/README_FR.md).
+
 ## Carte Lovelace
 
 ![Carte Lovelace rainbird-card (ici sans le plan du jardin, facultatif)](images/lovelace_card_FR.png)
